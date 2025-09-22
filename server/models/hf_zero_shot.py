@@ -109,6 +109,21 @@ class HFZeroShotModel(UXModel):
     )
 
     @staticmethod
+    def _polish_summary(text: str) -> str:
+        import re
+        s = (text or "").strip()
+        if not s:
+            return s
+        s = re.sub(r'\s+([,.!?;:])', r'\1', s)         
+        s = re.sub(r'\s+', ' ', s)                      
+    # cap to 1–2 sentences
+        parts = [p.strip() for p in re.split(r'(?<=[.!?])\s+', s) if p.strip()]
+        s = " ".join(parts[:2])
+    # capitalize start of summary and each sentence after a period
+        s = re.sub(r'(^|[.?!]\s+)([a-z])', lambda m: m.group(1) + m.group(2).upper(), s)
+        return s
+
+    @staticmethod
     def _has_suggestion_keyword(text: str) -> bool:
         """Return True if text implies a critique/suggestion (negation-aware)."""
         if HFZeroShotModel._SAFE_NEGATED_PROBLEMS_RE.search(text):
@@ -431,6 +446,7 @@ class HFZeroShotModel(UXModel):
         # --- 9) Top insight as a 1–2 sentence summary of the whole set
         all_text = " ".join(items)  # or " ".join(critiques) if you want critique-only top insight
         top_insight = HFZeroShotModel._t5_summarize_1to2(summarizer, all_text)
+        top_insight = HFZeroShotModel._polish_summary(top_insight)
 
         if not top_insight:
             if category_summaries:
