@@ -437,24 +437,38 @@ class HFZeroShotModel(UXModel):
         pie_order = sort_categories(nonzero)
         pie_data = [{"name": c, "value": category_counts[c]} for c in pie_order]
 
-        # --- 9) Top insight
-        # top_insight = (
-        #     max(category_summaries.items(), key=lambda kv: len(kv[1]))[1]
-        #     if category_summaries
-        #     else (positives[0] if positives else "No strong themes detected.")
-        # )
-        # --- 9) Top insight as a 1–2 sentence summary of the whole set
-        all_text = " ".join(items)  # or " ".join(critiques) if you want critique-only top insight
+        # # --- 9) Top insight
+        # # top_insight = (
+        # #     max(category_summaries.items(), key=lambda kv: len(kv[1]))[1]
+        # #     if category_summaries
+        # #     else (positives[0] if positives else "No strong themes detected.")
+        # # )
+        # # --- 9) Top insight as a 1–2 sentence summary of the whole set
+        # all_text =  " ".join(critiques) if critiques else " ".join(items)  # or " ".join(critiques) if you want critique-only top insight
+        # t5_input = f"summarize: {all_text}"
+        # out = summarizer(t5_input, max_length=48, min_length=12, do_sample=False)
+        # raw = str(out[0].get("summary_text", "")).strip()
+        # top_insight = HFZeroShotModel._t5_summarize_1to2(summarizer, all_text)
+        # top_insight = HFZeroShotModel._polish_summary(top_insight)
+
+        # if not top_insight:
+        #     if category_summaries:
+        #         joined = " ".join(category_summaries.values())
+        #         top_insight = HFZeroShotModel._t5_summarize_1to2(summarizer, joined)
+        # if not top_insight:
+        #     top_insight = (positives[0] if positives else "No strong themes detected.")
+        # --- 9) Top insight as a 1–2 sentence summary (critiques preferred)
+        all_text = " ".join(critiques) if critiques else " ".join(items)
         top_insight = HFZeroShotModel._t5_summarize_1to2(summarizer, all_text)
+
+        if not top_insight and category_summaries:
+            joined = " ".join(category_summaries.values())
+            top_insight = HFZeroShotModel._t5_summarize_1to2(summarizer, joined)
+
+        if not top_insight:
+            top_insight = positives[0] if positives else "No strong themes detected."
+
         top_insight = HFZeroShotModel._polish_summary(top_insight)
-
-        if not top_insight:
-            if category_summaries:
-                joined = " ".join(category_summaries.values())
-                top_insight = HFZeroShotModel._t5_summarize_1to2(summarizer, joined)
-        if not top_insight:
-            top_insight = (positives[0] if positives else "No strong themes detected.")
-
 
         # --- 10) Respect DELIGHT_MAX_ITEMS for positives (already enforced above)
         positive_highlights = positive_comments[:6]

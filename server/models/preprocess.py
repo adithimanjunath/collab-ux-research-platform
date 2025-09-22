@@ -29,16 +29,13 @@ def _clean(s: str) -> str:
         return ""
     # unify line endings early
     s = s.replace("\r\n", "\n").replace("\r", "\n")
-
     # join hyphenated line breaks: "dash-\nboard" -> "dashboard"
     s = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", s)
-
     # turn remaining newlines into spaces
     s = s.replace("\n", " ")
-
     # collapse repeated whitespace
     s = re.sub(r"\s+", " ", s)
-
+    s = re.sub(r"\s+([,.!?;:])", r"\1", s) 
     # tidy quotes/spaces
     return s.strip(" \t\"“”'’")
 
