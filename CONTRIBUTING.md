@@ -1,6 +1,6 @@
 # Contributing Guide
 
-Thanks for your interest in contributing! This guide explains how to set up your environment, code style expectations, how to run tests, and what we look for in pull requests.
+Thanks for your interest in contributing! This guide explains how to set up your environment, code style expectations, how to run tests, and what I look for in pull requests.
 
 ## Project Layout
 - `client/` — React app (Jest tests)
