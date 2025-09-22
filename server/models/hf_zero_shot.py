@@ -165,6 +165,27 @@ class HFZeroShotModel(UXModel):
         n = len(iterable)
         for i in range(0, n, size):
             yield i, iterable[i:i + size]  
+    
+    @staticmethod
+    def _cap_to_two_sentences(text: str) -> str:
+        s=text.strip()
+        if not s:
+            return s
+        parts = re.split(r'(?<=[.!?])\s+', s)
+        return ' '.join(parts[:2]).strip()
+    
+    @staticmethod
+    def _t5_summarize_1to2(summarizer, text: str) -> str:
+        if len(text) > 4000:
+            cut = text[:4000]
+            m = re.search(r'.*[.!?](?:\s|$)', cut)
+            text = m.group(0) if m else cut
+
+        t5_input = f"summarize: {text}"
+        out = summarizer(t5_input, max_length=48, min_length=12, do_sample=False)
+        raw = str(out[0].get("summary_text", "")).strip()
+        return HFZeroShotModel._cap_to_two_sentences(raw) or ""
+
 
     def analyze_feedback_items(self, feedback_list: List[str]) -> Dict[str, Any]:
         classifier, sentiment_analyzer, summarizer = self._get_pipes()
@@ -364,7 +385,10 @@ class HFZeroShotModel(UXModel):
                     summarizer(combined, max_length=60, min_length=20, do_sample=False),
                 )
                 summary = str(s[0].get("summary_text", "")).strip()
-                category_summaries[cat] = summary or "; ".join(texts[:6])
+                # category_summaries[cat] = summary or "; ".join(texts[:6])
+                s = summarizer(f"summarize: {combined}", max_length=48, min_length=12, do_sample=False)
+                raw_summary = str(s[0].get("summary_text", "")).strip()
+                category_summaries[cat] = HFZeroShotModel._cap_to_two_sentences(raw_summary) or "; ".join(texts[:6])
             except Exception:
                 category_summaries[cat] = "; ".join(texts[:6])
 
@@ -399,11 +423,22 @@ class HFZeroShotModel(UXModel):
         pie_data = [{"name": c, "value": category_counts[c]} for c in pie_order]
 
         # --- 9) Top insight
-        top_insight = (
-            max(category_summaries.items(), key=lambda kv: len(kv[1]))[1]
-            if category_summaries
-            else (positives[0] if positives else "No strong themes detected.")
-        )
+        # top_insight = (
+        #     max(category_summaries.items(), key=lambda kv: len(kv[1]))[1]
+        #     if category_summaries
+        #     else (positives[0] if positives else "No strong themes detected.")
+        # )
+        # --- 9) Top insight as a 1–2 sentence summary of the whole set
+        all_text = " ".join(items)  # or " ".join(critiques) if you want critique-only top insight
+        top_insight = HFZeroShotModel._t5_summarize_1to2(summarizer, all_text)
+
+        if not top_insight:
+            if category_summaries:
+                joined = " ".join(category_summaries.values())
+                top_insight = HFZeroShotModel._t5_summarize_1to2(summarizer, joined)
+        if not top_insight:
+            top_insight = (positives[0] if positives else "No strong themes detected.")
+
 
         # --- 10) Respect DELIGHT_MAX_ITEMS for positives (already enforced above)
         positive_highlights = positive_comments[:6]
