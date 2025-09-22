@@ -81,6 +81,9 @@ def extract_answers_from_text(text: str, patterns: Sequence[re.Pattern[str]] = D
     """
     if not text:
         return []
+    
+    text = re.sub(r"(?mi)^\s*(Q:|Question:).*", "", text)
+
     found: List[str] = []
     for rx in patterns:
         for m in rx.finditer(text):
@@ -112,7 +115,7 @@ def extract_answers_from_text(text: str, patterns: Sequence[re.Pattern[str]] = D
     deduped: List[str] = []
     for s in found:
         key = s.lower()
-        if key not in seen:
+        if key not in seen and s:
             seen.add(key)
             deduped.append(s)
     return deduped
