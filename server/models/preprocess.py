@@ -27,16 +27,13 @@ DEFAULT_ANSWER_PATTERNS: Tuple[re.Pattern[str], ...] = (
 def _clean(s: str) -> str:
     if not s:
         return ""
-    # unify line endings early
+    # remove leading Q: lines if any (in case of imperfect pattern matching)
+    s = re.sub(r"(?mi)^\s*(Q:|Question:).*", "", s) 
     s = s.replace("\r\n", "\n").replace("\r", "\n")
-    # join hyphenated line breaks: "dash-\nboard" -> "dashboard"
     s = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", s)
-    # turn remaining newlines into spaces
     s = s.replace("\n", " ")
-    # collapse repeated whitespace
     s = re.sub(r"\s+", " ", s)
     s = re.sub(r"\s+([,.!?;:])", r"\1", s) 
-    # tidy quotes/spaces
     return s.strip(" \t\"“”'’")
 
 # -------------------------------------------------------------------

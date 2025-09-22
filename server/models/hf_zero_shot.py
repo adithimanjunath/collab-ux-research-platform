@@ -35,8 +35,6 @@ class _RemoteSummarizerPipeline:
     def __call__(self, text, max_length=60, min_length=20, do_sample=False):
         from services.hf_client import sum_single
         return sum_single(text, max_length=max_length, min_length=min_length,do_sample=do_sample)
-
-
 class HFZeroShotModel(UXModel):
     name = "hf_zero_shot"
     _classifier = None
