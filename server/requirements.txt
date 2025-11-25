@@ -4,7 +4,7 @@ flask-cors>=4.0
 Flask-SocketIO>=5.3
 eventlet==0.36.1
 python-dotenv>=1.0
-gunicorn==21.2.0   # optional, only for production serving
+gunicorn==22.0.0   # optional, only for production serving
 
 # --- Data stores (only if you use them) ---
 pymongo>=4.6      # optional: MongoDB
